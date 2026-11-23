@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '27.31.2';
+  const VERSION = '27.31.3';
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -1676,63 +1676,6 @@
   let recognitionTimer = 0;
   let lastTranscript = '';
   let lastTranscriptAt = 0;
-  let navigationInFlight = false;
-  let lastNavigationAt = 0;
-  const HOME_DESTINATION_KEY = 'novaHomeDestination:v1';
-
-  function homeDestination() {
-    try { return String(localStorage.getItem(HOME_DESTINATION_KEY) || 'Home').trim() || 'Home'; }
-    catch (_) { return 'Home'; }
-  }
-
-  function isHomeNavigationCommand(value) {
-    const text = String(value || '').toLocaleLowerCase('ru-RU')
-      .replace(/ё/g, 'е')
-      .replace(/[.,!?;:]+/g, ' ')
-      .replace(/\b(?:дамой|домои|дамои)\b/g, 'домой')
-      .replace(/\bмаршру[тд]\b/g, 'маршрут')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    // Navigation requires the complete owner-selected phrase.
-    // Short fragments and greetings must never open Maps.
-    return text === 'нова маршрут домой';
-  }
-
-  function launchHomeNavigation() {
-    const now = Date.now();
-    if (navigationInFlight || now - lastNavigationAt < 8000) return true;
-    navigationInFlight = true;
-    micWanted = false;
-    lastNavigationAt = now;
-    clearTimeout(recognitionTimer);
-    try { recognition?.abort?.(); } catch (_) {}
-    recognitionActive = false;
-    recognitionStarting = false;
-    updateMicUi();
-
-    const destination = encodeURIComponent(homeDestination());
-    const isiPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    const url = isiPhone
-      ? `https://maps.apple.com/directions?destination=${destination}&mode=driving&start=0`
-      : `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`;
-
-    addMessage('assistant', language === 'en' ? 'Opening Apple Maps route home.' : 'Открываю Apple Maps: маршрут домой.');
-    setStatus(language === 'en' ? 'Opening navigation…' : 'Открываю навигацию…');
-
-    // Keep the handoff one-shot. If iOS fails to leave NOVA, unlock instead of
-    // keeping a stuck background task or launching Maps repeatedly.
-    window.setTimeout(() => {
-      if (!document.hidden) {
-        navigationInFlight = false;
-        setStatusKey('status.ready');
-        if (micWanted) maybeRestartRecognition(350);
-      }
-    }, 3200);
-
-    window.location.replace(url);
-    return true;
-  }
 
   function preferredRecognitionLanguage() {
     return lessonState.open && lessonState.quiz
@@ -1767,7 +1710,6 @@
         ['Привет, Нова', 10],
         ['Привет Нова', 10],
         ['Нова', 9],
-        ['Нова маршрут домой', 10],
         ['Hey Nova', 10]
       ].map(([phrase, boost]) => new PhraseAPI(phrase, boost));
     } catch (_) { /* contextual hints are optional */ }
@@ -1786,7 +1728,6 @@
   function dispatchRecognizedText(text) {
     const clean = String(text || '').trim();
     if (!clean) return false;
-    if (isHomeNavigationCommand(clean)) return launchHomeNavigation();
     const normalized = clean.toLocaleLowerCase('ru-RU')
       .replace(/[^a-zа-яё0-9\s-]/g, ' ')
       .replace(/\s+/g, ' ')
@@ -1829,9 +1770,7 @@
         const result = event.results[i];
         const candidates = recognitionCandidates(result);
         const wakeCandidate = candidates.find(isNovaWakePhrase);
-        const navigationCandidate = result.isFinal && isHomeNavigationCommand(candidates[0])
-          ? candidates[0] : '';
-        const fragment = navigationCandidate || wakeCandidate || candidates[0] || '';
+        const fragment = wakeCandidate || candidates[0] || '';
         if (result.isFinal) finalParts.push(fragment);
         else {
           interim += `${fragment} `;
@@ -1887,14 +1826,14 @@
       recognitionStarting = false;
       recognitionActive = false;
       updateMicUi();
-      if (micWanted && !navigationInFlight && !speaking && !audioPerformance && !knowledgeSearching && !brainThinking) maybeRestartRecognition(480);
+      if (micWanted && !speaking && !audioPerformance && !knowledgeSearching && !brainThinking) maybeRestartRecognition(480);
     };
     return instance;
   }
 
   function startRecognition() {
     clearTimeout(recognitionTimer);
-    if (!micWanted || navigationInFlight || speaking || audioPerformance || knowledgeSearching || brainThinking || recognitionActive || recognitionStarting) return;
+    if (!micWanted || speaking || audioPerformance || knowledgeSearching || brainThinking || recognitionActive || recognitionStarting) return;
     if (!recognition) recognition = createRecognition();
     if (!recognition) return;
     recognition.lang = preferredRecognitionLanguage();
@@ -1909,7 +1848,7 @@
 
   function maybeRestartRecognition(delay = 450) {
     clearTimeout(recognitionTimer);
-    if (!micWanted || navigationInFlight || speaking || audioPerformance || knowledgeSearching || brainThinking || document.hidden) return;
+    if (!micWanted || speaking || audioPerformance || knowledgeSearching || brainThinking || document.hidden) return;
     recognitionTimer = window.setTimeout(startRecognition, delay);
   }
 
@@ -2518,8 +2457,8 @@
     setStatusKey('status.thinking', 'speaking');
     const lower = text.toLocaleLowerCase(language === 'ru' ? 'ru-RU' : 'en-US');
 
-    if (isHomeNavigationCommand(text)) {
-      launchHomeNavigation();
+    if (/^(?:нова[,.!]?\s+)?(?:(?:построй|открой|покажи|найди)\s+)?маршрут\s+домой[.!?]*$/.test(lower)) {
+      respond(language === 'en' ? 'The route home command is disabled.' : 'Команда «Маршрут домой» отключена.');
       return;
     }
 
@@ -2833,22 +2772,12 @@
       }
       return;
     }
-    navigationInFlight = false;
     if (micWanted) maybeRestartRecognition(450);
   });
   window.addEventListener('pageshow', () => {
-    navigationInFlight = false;
     if (micWanted) maybeRestartRecognition(500);
   });
   window.addEventListener('pagehide', () => {
-    if (navigationInFlight) {
-      clearTimeout(recognitionTimer);
-      try { recognition?.abort?.(); } catch (_) {}
-      recognitionActive = false;
-      recognitionStarting = false;
-      updateMicUi();
-      return;
-    }
     stopMicrophone(false);
   });
 

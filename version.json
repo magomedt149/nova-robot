@@ -1,7 +1,7 @@
 {
   "name": "Nova Super App",
-  "version": "27.31.2",
-  "pwa": "27.31.2",
+  "version": "27.31.3",
+  "pwa": "27.31.3",
   "mode": "free-only",
   "paidApis": false,
   "externalComputeRequiresConfirmation": true,
@@ -155,7 +155,7 @@
     "Нова, смешай музыку с видео, fade in 2 seconds, fade out 3 seconds"
   ],
   "healthRuntime": true,
-  "healthRuntimeVersion": "27.31.2",
+  "healthRuntimeVersion": "27.31.3",
   "autoMontage": true,
   "autoMontageVersion": "1.0.0",
   "autoMontageMode": "local-first 5-second preview; remote compute only after approval",
