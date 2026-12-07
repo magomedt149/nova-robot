@@ -50,3 +50,7 @@ When the user says «добавь и допиши», follow the permanent method
 `docs/TUMSOEV_ADD_AND_APPEND_METHOD.md`
 
 Do not create duplicate scheduled tasks when an existing task can be safely extended. Preserve unique important tasks, NOVA FREE LOCK, and verify the saved result.
+
+## NOVA free-first video toolkit
+
+For video editing, subtitles/transcription, Shorts/Reels, HTML motion graphics, Three.js, and reference motion transfer, read `.codex/skills/nova-video-toolkit/SKILL.md`. It registers ten upstream projects and defines free-first routing, independent security/license review, dependency checks and five-second preview verification. A registry entry is not evidence of installation or runtime integration. Reuse the existing FFmpeg/Blender/GPU workflow and preserve all FREE LOCK and CI rules.
