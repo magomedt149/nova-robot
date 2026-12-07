@@ -46,3 +46,14 @@ Added 2026-12-06. This is an agent workflow and upstream catalog, not a claim th
 ## Integration acceptance
 
 Registry and workflow saved in repository: documentation only. For each engine, separately track reviewed, installed, dependency self-test passed, integrated into worker/PWA, five-second render passed. Never mark a stage complete without evidence. Start with FFmpeg + Whisper, then HyperFrames and shorts, then motion/Three.js, and finally GPU-dependent MotionClone. Catalog discovery is not installation.
+
+## Executable local runner
+
+`automation/nova_video_toolkit.py` provides a real free-first CLI without automatically installing packages or accessing the network.
+
+    python automation/nova_video_toolkit.py doctor
+    python automation/nova_video_toolkit.py preview --out NOVA_preview.mp4
+    python automation/nova_video_toolkit.py short input.mp4 --start 5 --duration 30 --out short.mp4
+    python automation/nova_video_toolkit.py transcribe input.mp4 --model /path/to/trusted-local-model.pt --language ru --out-dir captions
+
+The preview is an FFmpeg diagnostic pattern, not generative AI. The short command uses a manually selected segment, not Claude Shorts AI scoring. Whisper requires an installed package and a trusted local model. No automatic upstream installation, PWA integration, or external GPU access is implied. HyperFrames requires Node.js 22.19+; Ghost Editor has platform-specific requirements. Run doctor before each new environment, and record separate engine tests before declaring readiness.
